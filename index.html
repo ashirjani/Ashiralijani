@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>JANI AI — Personal Assistant</title>
+<style>
+  :root {
+    --bg: #030914;
+    --panel: rgba(6, 22, 44, 0.78);
+    --border: rgba(0, 212, 255, 0.45);
+    --neon: #00e5ff;
+    --neon-soft: rgba(0, 229, 255, 0.16);
+    --text: #e6f7ff;
+    --muted: #7aa7c7;
+    --accent: #38bdf8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body {
+    background: radial-gradient(circle at 50% 42%, #09264a 0%, #040d1c 60%, #02060d 100%);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0, 229, 255, 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 229, 255, 0.05) 1px, transparent 1px);
+    background-size: 36px 36px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .hud-shell {
+    position: relative;
+    z-index: 1;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 12px 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* Top Header */
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 16px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 0 18px rgba(0, 229, 255, 0.12);
+  }
+  .brand-wrap { display: flex; align-items: center; gap: 12px; }
+  .hex-logo {
+    width: 42px; height: 42px;
+    border: 2px solid var(--neon);
+    border-radius: 10px;
+    display: grid; place-items: center;
+    font-weight: 800; font-size: 20px; color: var(--neon);
+    box-shadow: 0 0 14px rgba(0, 229, 255, 0.45) inset, 0 0 12px rgba(0, 229, 255, 0.35);
+  }
+  .brand-title { font-size: 20px; font-weight: 800; letter-spacing: 1.5px; color: #fff; }
+  .brand-sub { font-size: 11px; color: var(--muted); letter-spacing: 0.6px; }
+  .tagline { font-size: 12px; color: var(--neon); letter-spacing: 1px; font-weight: 600; }
+
+  /* Main 3-Column Grid */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 270px 1fr 300px;
+    gap: 14px;
+    align-items: stretch;
+  }
+  @media (max-width: 980px) {
+    .main-grid { grid-template-columns: 1fr; }
+    .tagline { display: none; }
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    box-shadow: 0 0 20px rgba(0, 180, 255, 0.08);
+    backdrop-filter: blur(8px);
+  }
+  .card-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--neon);
+    letter-spacing: 0.6px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* Left Column */
+  .left-col { display: flex; flex-direction: column; gap: 12px; }
+  .nav-list { display: flex; flex-direction: column; gap: 6px; }
+  .nav-btn {
+    width: 100%;
+    text-align: left;
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: rgba(0, 229, 255, 0.04);
+    color: var(--text);
+    font-size: 13px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: 0.2s;
+  }
+  .nav-btn:hover, .nav-btn.active {
+    background: var(--neon-soft);
+    border-color: var(--neon);
+    color: #fff;
+    box-shadow: 0 0 12px rgba(0, 229, 255, 0.22);
+  }
+
+  .stat-row { margin-bottom: 10px; }
+  .stat-head { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; color: var(--text); }
+  .bar-bg { height: 7px; background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, #0284c7, #00e5ff); border-radius: 99px; transition: width 0.6s ease; }
+
+  .globe-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 0;
+  }
+  .globe {
+    width: 108px; height: 108px;
+    border-radius: 50%;
+    border: 1.5px solid var(--neon);
+    background:
+      radial-gradient(circle at 35% 30%, rgba(0, 229, 255, 0.35), rgba(2, 18, 38, 0.9)),
+      repeating-linear-gradient(0deg, transparent 0 13px, rgba(0,229,255,0.18) 13px 14px),
+      repeating-linear-gradient(90deg, transparent 0 13px, rgba(0,229,255,0.18) 13px 14px);
+    box-shadow: 0 0 24px rgba(0, 229, 255, 0.35), inset 0 0 18px rgba(0, 229, 255, 0.25);
+    animation: spinGlobe 14s linear infinite;
+    position: relative;
+  }
+  @keyframes spinGlobe {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  .core-box { font-size: 12px; line-height: 1.65; color: var(--muted); }
+  .core-box span.val { color: #fff; font-weight: 600; }
+  .online-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 8px #22c55e; margin-left: 4px; }
+
+  /* Center Column */
+  .center-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px;
+  }
+  .holo-stage {
+    position: relative;
+    width: 310px; height: 310px;
+    display: grid; place-items: center;
+  }
+  .ring {
+    position: absolute;
+    border-radius: 50%;
+    border: 1.5px dashed rgba(0, 229, 255, 0.55);
+  }
+  .ring-1 { width: 300px; height: 300px; animation: rotCW 18s linear infinite; }
+  .ring-2 { width: 256px; height: 256px; border-style: solid; border-color: rgba(0, 229, 255, 0.28); animation: rotCCW 12s linear infinite; }
+  .ring-3 { width: 216px; height: 216px; border: 2px solid rgba(0, 229, 255, 0.65); box-shadow: 0 0 24px rgba(0, 229, 255, 0.25); }
+  @keyframes rotCW { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  @keyframes rotCCW { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+
+  .avatar-frame {
+    width: 196px; height: 196px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: radial-gradient(circle, #0b3564 0%, #030b17 100%);
+    border: 2px solid var(--neon);
+    display: grid; place-items: center;
+    z-index: 2;
+    position: relative;
+  }
+  .avatar-frame img { width: 100%; height: 100%; object-fit: cover; display: none; }
+  .avatar-placeholder { text-align: center; padding: 12px; }
+  .avatar-placeholder .glyph { font-size: 46px; filter: drop-shadow(0 0 12px var(--neon)); }
+  .avatar-placeholder p { font-size: 11px; color: var(--muted); margin-top: 6px; }
+
+  .name-plate {
+    margin-top: -24px;
+    z-index: 3;
+    background: linear-gradient(90deg, rgba(2,18,38,0.92), rgba(7,46,89,0.95), rgba(2,18,38,0.92));
+    border: 1.5px solid var(--neon);
+    padding: 8px 26px;
+    clip-path: polygon(10% 0%, 90% 0%, 100% 50%, 90% 100%, 10% 100%, 0% 50%);
+    text-align: center;
+    box-shadow: 0 0 22px rgba(0, 229, 255, 0.4);
+  }
+  .name-plate h1 { font-size: 24px; letter-spacing: 2px; color: #fff; }
+  .name-plate .role { font-size: 11px; color: var(--neon); }
+  .name-plate .motto { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+  /* Waveform & Mic */
+  .voice-panel {
+    width: 100%;
+    max-width: 560px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .wave-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+  }
+  .bars {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    height: 42px;
+  }
+  .wbar {
+    width: 3px;
+    height: 10px;
+    background: var(--neon);
+    border-radius: 4px;
+    transition: height 0.14s ease;
+    box-shadow: 0 0 6px var(--neon);
+  }
+  .mic-btn {
+    width: 54px; height: 54px;
+    border-radius: 50%;
+    border: 2px solid var(--neon);
+    background: radial-gradient(circle, rgba(0,229,255,0.28), rgba(4,24,48,0.95));
+    color: #fff;
+    font-size: 22px;
+    cursor: pointer;
+    box-shadow: 0 0 18px rgba(0, 229, 255, 0.45);
+    display: grid; place-items: center;
+  }
+  .mic-btn.listening {
+    animation: pulseMic 1s infinite;
+    background: radial-gradient(circle, rgba(34,197,94,0.45), rgba(4,48,28,0.95));
+    border-color: #4ade80;
+  }
+  @keyframes pulseMic {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+  }
+  .status-line { font-size: 12px; color: var(--neon); text-align: center; min-height: 18px; }
+  .prompt-bar {
+    width: 100%;
+    display: flex;
+    gap: 8px;
+  }
+  .prompt-bar input {
+    flex: 1;
+    background: rgba(2, 12, 26, 0.85);
+    border: 1px solid rgba(0, 229, 255, 0.35);
+    border-radius: 8px;
+    padding: 8px 12px;
+    color: #fff;
+    font-size: 13px;
+    outline: none;
+  }
+  .action-chip {
+    background: var(--neon-soft);
+    border: 1px solid var(--border);
+    color: #fff;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .action-chip:hover { border-color: var(--neon); background: rgba(0, 229, 255, 0.25); }
+
+  .command-banner {
+    width: 100%;
+    max-width: 560px;
+    text-align: center;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: rgba(0, 229, 255, 0.08);
+    font-size: 12px;
+    letter-spacing: 1.2px;
+    color: var(--neon);
+    font-weight: 700;
+  }
+
+  /* Right Column */
+  .right-col { display: flex; flex-direction: column; gap: 12px; }
+  .clock-weather {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 10px;
+  }
+  .digital-clock { font-size: 24px; font-weight: 800; color: #fff; letter-spacing: 1px; }
+  .digital-date { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .temp-val { font-size: 20px; font-weight: 700; color: var(--neon); }
+  .weather-sub { font-size: 11px; color: var(--muted); }
+
+  .activity-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 185px;
+    overflow-y: auto;
+  }
+  .act-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    padding: 6px 8px;
+    border-radius: 7px;
+    background: rgba(255,255,255,0.03);
+    border-left: 2px solid var(--neon);
+  }
+  .act-time { font-size: 10px; color: var(--muted); white-space: nowrap; }
+
+  .quick-grid { display: flex; flex-direction: column; gap: 7px; }
+  .q-btn {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(0, 229, 255, 0.35);
+    background: rgba(0, 229, 255, 0.07);
+    color: #fff;
+    font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .q-btn:hover { background: rgba(0, 229, 255, 0.2); border-color: var(--neon); }
+
+  /* Modal / Drawer for Settings & Sub-tabs */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(1, 7, 15, 0.82);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card {
+    width: 100%;
+    max-width: 480px;
+    background: #061830;
+    border: 1.5px solid var(--neon);
+    border-radius: 14px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-height: 88vh;
+    overflow-y: auto;
+  }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 12px; color: var(--neon); }
+  .field input, .field textarea {
+    background: #020b18;
+    border: 1px solid rgba(0, 229, 255, 0.35);
+    border-radius: 8px;
+    padding: 8px 10px;
+    color: #fff;
+    font-size: 13px;
+  }
+  .reply-box {
+    background: rgba(0, 229, 255, 0.08);
+    border: 1px solid rgba(0, 229, 255, 0.25);
+    border-radius: 10px;
+    padding: 10px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #e6f7ff;
+    display: none;
+  }
+</style>
+</head>
+<body>
+<div class="hud-shell">
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand-wrap">
+      <div class="hex-logo" id="logoInitial">J</div>
+      <div>
+        <div class="brand-title" id="topName">JANI AI v1.0</div>
+        <div class="brand-sub" id="topRole">Advanced Personal Assistant</div>
+      </div>
+    </div>
+    <div class="tagline">Smarter • Faster • Stronger</div>
+  </header>
+
+  <!-- Main Grid -->
+  <main class="main-grid">
+    <!-- Left Column -->
+    <aside class="left-col">
+      <div class="card">
+        <div class="nav-list">
+          <button class="nav-btn active" data-tab="home">🏠 Home</button>
+          <button class="nav-btn" data-tab="voice">🎙️ Voice Assistant</button>
+          <button class="nav-btn" data-tab="control">⚙️ System Control</button>
+          <button class="nav-btn" data-tab="files">📁 File Manager</button>
+          <button class="nav-btn" data-tab="tools">🤖 AI Tools</button>
+          <button class="nav-btn" data-tab="settings">🎚️ Settings</button>
+          <button class="nav-btn" data-tab="about">ℹ️ About</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">System Status</div>
+        <div class="stat-row">
+          <div class="stat-head"><span>CPU Load</span><span id="cpuVal">18%</span></div>
+          <div class="bar-bg"><div class="bar-fill" id="cpuBar" style="width:18%"></div></div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-head"><span>RAM Usage</span><span id="ramVal">42%</span></div>
+          <div class="bar-bg"><div class="bar-fill" id="ramBar" style="width:42%"></div></div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-head"><span>Battery / Storage</span><span id="batVal">68%</span></div>
+          <div class="bar-bg"><div class="bar-fill" id="batBar" style="width:68%"></div></div>
+        </div>
+        <div class="stat-head" style="margin-top:6px;">
+          <span>🌐 Network</span>
+          <span id="netVal" style="color:var(--neon);">↑ 12.5 KB/s ↓ 8.7 KB/s</span>
+        </div>
+      </div>
+
+      <div class="card globe-box">
+        <div class="globe"></div>
+      </div>
+
+      <div class="card core-box">
+        <div class="card-title" style="margin-bottom:6px;">AI Core</div>
+        <div>Status: <span class="val">Online</span><span class="online-dot"></span></div>
+        <div>Model: <span class="val" id="modelLabel">GEMINI-FLASH</span></div>
+        <div>Mode: <span class="val" id="modeLabel">Intelligent</span></div>
+      </div>
+    </aside>
+
+    <!-- Center Column -->
+    <section class="center-col">
+      <div class="holo-stage">
+        <div class="ring ring-1"></div>
+        <div class="ring ring-2"></div>
+        <div class="ring ring-3"></div>
+        <div class="avatar-frame">
+          <img id="avatarImg" alt="Assistant Avatar" />
+          <div class="avatar-placeholder" id="avatarPlaceholder">
+            <div class="glyph">🛰️</div>
+            <p>Settings mein apni character photo laga sakte hain</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="name-plate">
+        <h1 id="centerName">JANI AI</h1>
+        <div class="role" id="centerRole">Your Personal AI Assistant</div>
+        <div class="motto" id="centerMotto">Always Here... Always Active...</div>
+      </div>
+
+      <div class="reply-box" id="aiReplyBox"></div>
+
+      <div class="voice-panel">
+        <div class="wave-row">
+          <div class="bars" id="leftWave"></div>
+          <button class="mic-btn" id="micBtn" title="Tap to Speak">🎙️</button>
+          <div class="bars" id="rightWave"></div>
+        </div>
+        <div class="status-line" id="statusText">● Listening...</div>
+        <div class="prompt-bar">
+          <input type="text" id="textPrompt" placeholder="Type command or question for Jani AI..." />
+          <button class="action-chip" id="sendBtn">Send</button>
+        </div>
+      </div>
+
+      <div class="command-banner" id="bannerText">READY FOR YOUR COMMAND...</div>
+    </section>
+
+    <!-- Right Column -->
+    <aside class="right-col">
+      <div class="card clock-weather">
+        <div>
+          <div class="digital-clock" id="liveClock">--:--:--</div>
+          <div class="digital-date" id="liveDate">Loading date...</div>
+        </div>
+        <div style="text-align:right;">
+          <div class="temp-val" id="tempVal">18°C</div>
+          <div class="weather-sub" id="weatherDesc">Partly Cloudy</div>
+          <div class="weather-sub" id="locLabel">Quetta, PK</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Recent Activity</span>
+          <button class="action-chip" style="padding:3px 8px;font-size:10px;" id="clearLogBtn">Clear</button>
+        </div>
+        <div class="activity-list" id="activityList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Quick Actions</div>
+        <div class="quick-grid">
+          <button class="q-btn" id="qaVoice">🎙️ Start Voice Mode</button>
+          <button class="q-btn" id="qaSettings">⚙️ Open Settings & Name</button>
+          <button class="q-btn" id="qaSearch">🌐 Search Web</button>
+          <button class="q-btn" id="qaStandby">⏻ Standby / Reset</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<!-- Modal for Settings & Sub-sections -->
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <h3 id="modalTitle" style="color:var(--neon);">Settings</h3>
+      <button class="action-chip" id="closeModalBtn">✕</button>
+    </div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+const store = {
+  get(key, fallback) {
+    try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
+    catch { return fallback; }
+  },
+  set(key, val) {
+    localStorage.setItem(key, JSON.stringify(val));
+  }
+};
+
+let config = store.get("jani_config", {
+  name: "JANI AI",
+  role: "Your Personal AI Assistant",
+  motto: "Always Here... Always Active...",
+  apiKey: "",
+  avatarData: "",
+  location: "Quetta, PK"
+});
+
+let activities = store.get("jani_activities", [
+  { text: "System optimized", time: "Just now" },
+  { text: "Voice engine ready", time: "1m ago" },
+  { text: "Dashboard initialized", time: "2m ago" }
+]);
+
+function addActivity(text) {
+  const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  activities.unshift({ text, time: now });
+  activities = activities.slice(0, 15);
+  store.set("jani_activities", activities);
+  renderActivities();
+}
+
+function renderActivities() {
+  const list = document.getElementById("activityList");
+  list.innerHTML = activities.map(a => `
+    <div class="act-item">
+      <span>${escapeHtml(a.text)}</span>
+      <span class="act-time">${escapeHtml(a.time)}</span>
+    </div>
+  `).join("");
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+}
+
+function applyConfig() {
+  const cleanName = (config.name || "JANI AI").trim();
+  document.title = `${cleanName} — Personal Assistant`;
+  document.getElementById("logoInitial").textContent = cleanName.charAt(0).toUpperCase() || "J";
+  document.getElementById("topName").textContent = `${cleanName} v1.0`;
+  document.getElementById("topRole").textContent = "Advanced Personal Assistant";
+  document.getElementById("centerName").textContent = cleanName;
+  document.getElementById("centerRole").textContent = config.role || "Your Personal AI Assistant";
+  document.getElementById("centerMotto").textContent = config.motto || "Always Here... Always Active...";
+  document.getElementById("locLabel").textContent = config.location || "Quetta, PK";
+
+  const img = document.getElementById("avatarImg");
+  const ph = document.getElementById("avatarPlaceholder");
+  if (config.avatarData) {
+    img.src = config.avatarData;
+    img.style.display = "block";
+    ph.style.display = "none";
+  } else {
+    img.style.display = "none";
+    ph.style.display = "block";
+  }
+}
+
+/* Live Clock & Date */
+function updateClock() {
+  const now = new Date();
+  document.getElementById("liveClock").textContent = now.toTimeString().split(" ")[0];
+  document.getElementById("liveDate").textContent = now.toLocaleDateString("en-GB", {
+    weekday: "short", day: "2-digit", month: "short", year: "numeric"
+  });
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+/* Live System Telemetry & Battery */
+async function updateTelemetry() {
+  let batPct = 68;
+  if (navigator.getBattery) {
+    try {
+      const b = await navigator.getBattery();
+      batPct = Math.round(b.level * 100);
+    } catch {}
+  }
+  const cpu = Math.floor(14 + Math.random() * 24);
+  const ram = Math.floor(38 + Math.random() * 22);
+  const up = (4 + Math.random() * 25).toFixed(1);
+  const dn = (3 + Math.random() * 22).toFixed(1);
+
+  document.getElementById("cpuVal").textContent = `${cpu}%`;
+  document.getElementById("cpuBar").style.width = `${cpu}%`;
+  document.getElementById("ramVal").textContent = `${ram}%`;
+  document.getElementById("ramBar").style.width = `${ram}%`;
+  document.getElementById("batVal").textContent = `${batPct}%`;
+  document.getElementById("batBar").style.width = `${batPct}%`;
+  document.getElementById("netVal").textContent = `↑ ${up} KB/s ↓ ${dn} KB/s`;
+}
+setInterval(updateTelemetry, 2500);
+updateTelemetry();
+
+/* Waveform Animation */
+function buildWave(containerId, count) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = Array.from({ length: count }, () => `<div class="wbar"></div>`).join("");
+}
+buildWave("leftWave", 14);
+buildWave("rightWave", 14);
+
+let activeWave = true;
+setInterval(() => {
+  const bars = document.querySelectorAll(".wbar");
+  bars.forEach(b => {
+    b.style.height = activeWave ? `${6 + Math.floor(Math.random() * 34)}px` : "6px";
+  });
+}, 140);
+
+/* Speech Recognition & TTS */
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognition = null;
+let isListening = false;
+
+function speak(text) {
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 1.02;
+    window.speechSynthesis.speak(u);
+  }
+}
+
+function toggleVoice() {
+  if (!SpeechRec) {
+    document.getElementById("statusText").textContent = "Browser speech API unavailable; type below.";
+    return;
+  }
+  if (!recognition) {
+    recognition = new SpeechRec();
+    recognition.lang = "en-US";
+    recognition.interimResults = false;
+    recognition.onstart = () => {
+      isListening = true;
+      activeWave = true;
+      document.getElementById("micBtn").classList.add("listening");
+      document.getElementById("statusText").textContent = "● Listening to your voice...";
+      document.getElementById("bannerText").textContent = "LISTENING FOR COMMAND...";
+    };
+    recognition.onresult = (e) => {
+      const transcript = e.results[0][0].transcript;
+      document.getElementById("textPrompt").value = transcript;
+      handleCommand(transcript);
+    };
+    recognition.onend = () => {
+      isListening = false;
+      document.getElementById("micBtn").classList.remove("listening");
+      document.getElementById("statusText").textContent = "● Ready";
+      document.getElementById("bannerText").textContent = "READY FOR YOUR COMMAND...";
+    };
+  }
+  if (isListening) recognition.stop();
+  else recognition.start();
+}
+
+async function handleCommand(raw) {
+  const query = (raw || "").trim();
+  if (!query) return;
+  addActivity(`Command: ${query}`);
+  document.getElementById("bannerText").textContent = `PROCESSING: ${query.toUpperCase().slice(0, 34)}`;
+
+  const replyBox = document.getElementById("aiReplyBox");
+  replyBox.style.display = "block";
+  replyBox.textContent = `${config.name} is thinking...`;
+
+  if (!config.apiKey) {
+    const fallbackReply = `Main ${config.name} hoon. Gemini API key abhi Settings mein add nahi hui—Settings mein jaakar apni API key save karein taake main live AI jawab de sakoon.`;
+    replyBox.textContent = fallbackReply;
+    speak(fallbackReply);
+    return;
+  }
+
+  try {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(config.apiKey)}`;
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{
+          parts: [{
+            text: `You are ${config.name}, a smart personal assistant. Reply concisely and helpfully in the user's language (Roman Urdu, Urdu, or English). User says: ${query}`
+          }]
+        }]
+      })
+    });
+    const data = await res.json();
+    const answer = data?.candidates?.[0]?.content?.parts?.[0]?.text || "Jawab hasil nahi ho saka.";
+    replyBox.textContent = answer;
+    speak(answer.slice(0, 240));
+    addActivity("AI response delivered");
+  } catch (err) {
+    replyBox.textContent = "Connection error: API key ya internet check karein.";
+  }
+}
+
+/* Modal & Settings */
+const modalBackdrop = document.getElementById("modalBackdrop");
+function openModal(title, html) {
+  document.getElementById("modalTitle").textContent = title;
+  document.getElementById("modalBody").innerHTML = html;
+  modalBackdrop.classList.add("open");
+}
+function closeModal() { modalBackdrop.classList.remove("open"); }
+document.getElementById("closeModalBtn").onclick = closeModal;
+
+function openSettingsModal() {
+  openModal("Jani AI Settings", `
+    <div class="field">
+      <label>Assistant Name</label>
+      <input id="cfgName" value="${escapeHtml(config.name)}" />
+    </div>
+    <div class="field">
+      <label>Subtitle / Role</label>
+      <input id="cfgRole" value="${escapeHtml(config.role)}" />
+    </div>
+    <div class="field">
+      <label>Status Motto</label>
+      <input id="cfgMotto" value="${escapeHtml(config.motto)}" />
+    </div>
+    <div class="field">
+      <label>Location Label</label>
+      <input id="cfgLoc" value="${escapeHtml(config.location)}" />
+    </div>
+    <div class="field">
+      <label>Gemini API Key</label>
+      <input id="cfgKey" type="password" placeholder="AIza..." value="${escapeHtml(config.apiKey)}" />
+    </div>
+    <div class="field">
+      <label>Center Character Image (Gallery)</label>
+      <input id="cfgAvatar" type="file" accept="image/*" />
+    </div>
+    <div style="display:flex;gap:8px;margin-top:6px;">
+      <button class="action-chip" id="saveCfgBtn" style="flex:1;background:rgba(0,229,255,0.22);">Save Changes</button>
+      <button class="action-chip" id="resetAvatarBtn">Remove Photo</button>
+    </div>
+  `);
+
+  let tempAvatar = config.avatarData;
+  document.getElementById("cfgAvatar").onchange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => { tempAvatar = reader.result; };
+    reader.readAsDataURL(file);
+  };
+  document.getElementById("resetAvatarBtn").onclick = () => {
+    tempAvatar = "";
+    alert("Photo removed; tap Save Changes.");
+  };
+  document.getElementById("saveCfgBtn").onclick = () => {
+    config.name = document.getElementById("cfgName").value || "JANI AI";
+    config.role = document.getElementById("cfgRole").value || "Your Personal AI Assistant";
+    config.motto = document.getElementById("cfgMotto").value || "Always Here... Always Active...";
+    config.location = document.getElementById("cfgLoc").value || "Quetta, PK";
+    config.apiKey = document.getElementById("cfgKey").value.trim();
+    config.avatarData = tempAvatar;
+    store.set("jani_config", config);
+    applyConfig();
+    addActivity(`Updated assistant name to ${config.name}`);
+    closeModal();
+  };
+}
+
+document.querySelectorAll(".nav-btn").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    const tab = btn.dataset.tab;
+    if (tab === "home") return;
+    if (tab === "settings") return openSettingsModal();
+    if (tab === "voice") return toggleVoice();
+    openModal(btn.textContent.trim(), `
+      <p style="font-size:13px;color:var(--muted);line-height:1.6;">
+        ${escapeHtml(config.name)} module <strong>${escapeHtml(btn.textContent.trim())}</strong> active hai.
+        Aap niche se koi bhi prompt bhej sakte hain ya Settings mein naam/API key update kar sakte hain.
+      </p>
+    `);
+  };
+});
+
+document.getElementById("micBtn").onclick = toggleVoice;
+document.getElementById("qaVoice").onclick = toggleVoice;
+document.getElementById("qaSettings").onclick = openSettingsModal;
+document.getElementById("qaSearch").onclick = () => {
+  const q = document.getElementById("textPrompt").value.trim() || "latest AI news";
+  addActivity(`Web search: ${q}`);
+  window.open(`https://www.google.com/search?q=${encodeURIComponent(q)}`, "_blank");
+};
+document.getElementById("qaStandby").onclick = () => {
+  activeWave = !activeWave;
+  document.getElementById("statusText").textContent = activeWave ? "● Listening..." : "● Standby Mode";
+  addActivity(activeWave ? "Resumed active mode" : "Entered standby mode");
+};
+document.getElementById("sendBtn").onclick = () => handleCommand(document.getElementById("textPrompt").value);
+document.getElementById("textPrompt").addEventListener("keydown", e => {
+  if (e.key === "Enter") handleCommand(e.target.value);
+});
+document.getElementById("clearLogBtn").onclick = () => {
+  activities = [];
+  store.set("jani_activities", activities);
+  renderActivities();
+};
+
+applyConfig();
+renderActivities();
+</script>
+</body>
+</html>
