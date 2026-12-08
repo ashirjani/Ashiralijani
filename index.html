@@ -1,876 +1,117 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#020713">
 <title>JANI AI — Personal Assistant</title>
 <style>
-  :root {
-    --bg: #030914;
-    --panel: rgba(6, 22, 44, 0.78);
-    --border: rgba(0, 212, 255, 0.45);
-    --neon: #00e5ff;
-    --neon-soft: rgba(0, 229, 255, 0.16);
-    --text: #e6f7ff;
-    --muted: #7aa7c7;
-    --accent: #38bdf8;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-  body {
-    background: radial-gradient(circle at 50% 42%, #09264a 0%, #040d1c 60%, #02060d 100%);
-    color: var(--text);
-    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-    min-height: 100vh;
-    overflow-x: hidden;
-    position: relative;
-  }
-  body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    background-image:
-      linear-gradient(rgba(0, 229, 255, 0.05) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(0, 229, 255, 0.05) 1px, transparent 1px);
-    background-size: 36px 36px;
-    pointer-events: none;
-    z-index: 0;
-  }
-
-  .hud-shell {
-    position: relative;
-    z-index: 1;
-    max-width: 1440px;
-    margin: 0 auto;
-    padding: 12px 16px 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  /* Top Header */
-  .topbar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 8px 16px;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    box-shadow: 0 0 18px rgba(0, 229, 255, 0.12);
-  }
-  .brand-wrap { display: flex; align-items: center; gap: 12px; }
-  .hex-logo {
-    width: 42px; height: 42px;
-    border: 2px solid var(--neon);
-    border-radius: 10px;
-    display: grid; place-items: center;
-    font-weight: 800; font-size: 20px; color: var(--neon);
-    box-shadow: 0 0 14px rgba(0, 229, 255, 0.45) inset, 0 0 12px rgba(0, 229, 255, 0.35);
-  }
-  .brand-title { font-size: 20px; font-weight: 800; letter-spacing: 1.5px; color: #fff; }
-  .brand-sub { font-size: 11px; color: var(--muted); letter-spacing: 0.6px; }
-  .tagline { font-size: 12px; color: var(--neon); letter-spacing: 1px; font-weight: 600; }
-
-  /* Main 3-Column Grid */
-  .main-grid {
-    display: grid;
-    grid-template-columns: 270px 1fr 300px;
-    gap: 14px;
-    align-items: stretch;
-  }
-  @media (max-width: 980px) {
-    .main-grid { grid-template-columns: 1fr; }
-    .tagline { display: none; }
-  }
-
-  .card {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 12px;
-    box-shadow: 0 0 20px rgba(0, 180, 255, 0.08);
-    backdrop-filter: blur(8px);
-  }
-  .card-title {
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--neon);
-    letter-spacing: 0.6px;
-    margin-bottom: 10px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-
-  /* Left Column */
-  .left-col { display: flex; flex-direction: column; gap: 12px; }
-  .nav-list { display: flex; flex-direction: column; gap: 6px; }
-  .nav-btn {
-    width: 100%;
-    text-align: left;
-    padding: 9px 12px;
-    border-radius: 8px;
-    border: 1px solid transparent;
-    background: rgba(0, 229, 255, 0.04);
-    color: var(--text);
-    font-size: 13px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    transition: 0.2s;
-  }
-  .nav-btn:hover, .nav-btn.active {
-    background: var(--neon-soft);
-    border-color: var(--neon);
-    color: #fff;
-    box-shadow: 0 0 12px rgba(0, 229, 255, 0.22);
-  }
-
-  .stat-row { margin-bottom: 10px; }
-  .stat-head { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; color: var(--text); }
-  .bar-bg { height: 7px; background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden; }
-  .bar-fill { height: 100%; background: linear-gradient(90deg, #0284c7, #00e5ff); border-radius: 99px; transition: width 0.6s ease; }
-
-  .globe-box {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 8px 0;
-  }
-  .globe {
-    width: 108px; height: 108px;
-    border-radius: 50%;
-    border: 1.5px solid var(--neon);
-    background:
-      radial-gradient(circle at 35% 30%, rgba(0, 229, 255, 0.35), rgba(2, 18, 38, 0.9)),
-      repeating-linear-gradient(0deg, transparent 0 13px, rgba(0,229,255,0.18) 13px 14px),
-      repeating-linear-gradient(90deg, transparent 0 13px, rgba(0,229,255,0.18) 13px 14px);
-    box-shadow: 0 0 24px rgba(0, 229, 255, 0.35), inset 0 0 18px rgba(0, 229, 255, 0.25);
-    animation: spinGlobe 14s linear infinite;
-    position: relative;
-  }
-  @keyframes spinGlobe {
-    from { transform: rotate(0deg); }
-    to { transform: rotate(360deg); }
-  }
-
-  .core-box { font-size: 12px; line-height: 1.65; color: var(--muted); }
-  .core-box span.val { color: #fff; font-weight: 600; }
-  .online-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 8px #22c55e; margin-left: 4px; }
-
-  /* Center Column */
-  .center-col {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 10px;
-  }
-  .holo-stage {
-    position: relative;
-    width: 310px; height: 310px;
-    display: grid; place-items: center;
-  }
-  .ring {
-    position: absolute;
-    border-radius: 50%;
-    border: 1.5px dashed rgba(0, 229, 255, 0.55);
-  }
-  .ring-1 { width: 300px; height: 300px; animation: rotCW 18s linear infinite; }
-  .ring-2 { width: 256px; height: 256px; border-style: solid; border-color: rgba(0, 229, 255, 0.28); animation: rotCCW 12s linear infinite; }
-  .ring-3 { width: 216px; height: 216px; border: 2px solid rgba(0, 229, 255, 0.65); box-shadow: 0 0 24px rgba(0, 229, 255, 0.25); }
-  @keyframes rotCW { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-  @keyframes rotCCW { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
-
-  .avatar-frame {
-    width: 196px; height: 196px;
-    border-radius: 50%;
-    overflow: hidden;
-    background: radial-gradient(circle, #0b3564 0%, #030b17 100%);
-    border: 2px solid var(--neon);
-    display: grid; place-items: center;
-    z-index: 2;
-    position: relative;
-  }
-  .avatar-frame img { width: 100%; height: 100%; object-fit: cover; display: none; }
-  .avatar-placeholder { text-align: center; padding: 12px; }
-  .avatar-placeholder .glyph { font-size: 46px; filter: drop-shadow(0 0 12px var(--neon)); }
-  .avatar-placeholder p { font-size: 11px; color: var(--muted); margin-top: 6px; }
-
-  .name-plate {
-    margin-top: -24px;
-    z-index: 3;
-    background: linear-gradient(90deg, rgba(2,18,38,0.92), rgba(7,46,89,0.95), rgba(2,18,38,0.92));
-    border: 1.5px solid var(--neon);
-    padding: 8px 26px;
-    clip-path: polygon(10% 0%, 90% 0%, 100% 50%, 90% 100%, 10% 100%, 0% 50%);
-    text-align: center;
-    box-shadow: 0 0 22px rgba(0, 229, 255, 0.4);
-  }
-  .name-plate h1 { font-size: 24px; letter-spacing: 2px; color: #fff; }
-  .name-plate .role { font-size: 11px; color: var(--neon); }
-  .name-plate .motto { font-size: 10px; color: var(--muted); margin-top: 2px; }
-
-  /* Waveform & Mic */
-  .voice-panel {
-    width: 100%;
-    max-width: 560px;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 12px 16px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-  }
-  .wave-row {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 14px;
-  }
-  .bars {
-    display: flex;
-    align-items: center;
-    gap: 3px;
-    height: 42px;
-  }
-  .wbar {
-    width: 3px;
-    height: 10px;
-    background: var(--neon);
-    border-radius: 4px;
-    transition: height 0.14s ease;
-    box-shadow: 0 0 6px var(--neon);
-  }
-  .mic-btn {
-    width: 54px; height: 54px;
-    border-radius: 50%;
-    border: 2px solid var(--neon);
-    background: radial-gradient(circle, rgba(0,229,255,0.28), rgba(4,24,48,0.95));
-    color: #fff;
-    font-size: 22px;
-    cursor: pointer;
-    box-shadow: 0 0 18px rgba(0, 229, 255, 0.45);
-    display: grid; place-items: center;
-  }
-  .mic-btn.listening {
-    animation: pulseMic 1s infinite;
-    background: radial-gradient(circle, rgba(34,197,94,0.45), rgba(4,48,28,0.95));
-    border-color: #4ade80;
-  }
-  @keyframes pulseMic {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.08); }
-  }
-  .status-line { font-size: 12px; color: var(--neon); text-align: center; min-height: 18px; }
-  .prompt-bar {
-    width: 100%;
-    display: flex;
-    gap: 8px;
-  }
-  .prompt-bar input {
-    flex: 1;
-    background: rgba(2, 12, 26, 0.85);
-    border: 1px solid rgba(0, 229, 255, 0.35);
-    border-radius: 8px;
-    padding: 8px 12px;
-    color: #fff;
-    font-size: 13px;
-    outline: none;
-  }
-  .action-chip {
-    background: var(--neon-soft);
-    border: 1px solid var(--border);
-    color: #fff;
-    padding: 8px 12px;
-    border-radius: 8px;
-    font-size: 12px;
-    cursor: pointer;
-  }
-  .action-chip:hover { border-color: var(--neon); background: rgba(0, 229, 255, 0.25); }
-
-  .command-banner {
-    width: 100%;
-    max-width: 560px;
-    text-align: center;
-    padding: 10px;
-    border-radius: 10px;
-    border: 1px solid var(--border);
-    background: rgba(0, 229, 255, 0.08);
-    font-size: 12px;
-    letter-spacing: 1.2px;
-    color: var(--neon);
-    font-weight: 700;
-  }
-
-  /* Right Column */
-  .right-col { display: flex; flex-direction: column; gap: 12px; }
-  .clock-weather {
-    display: grid;
-    grid-template-columns: 1.2fr 1fr;
-    gap: 10px;
-  }
-  .digital-clock { font-size: 24px; font-weight: 800; color: #fff; letter-spacing: 1px; }
-  .digital-date { font-size: 11px; color: var(--muted); margin-top: 2px; }
-  .temp-val { font-size: 20px; font-weight: 700; color: var(--neon); }
-  .weather-sub { font-size: 11px; color: var(--muted); }
-
-  .activity-list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    max-height: 185px;
-    overflow-y: auto;
-  }
-  .act-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    font-size: 12px;
-    padding: 6px 8px;
-    border-radius: 7px;
-    background: rgba(255,255,255,0.03);
-    border-left: 2px solid var(--neon);
-  }
-  .act-time { font-size: 10px; color: var(--muted); white-space: nowrap; }
-
-  .quick-grid { display: flex; flex-direction: column; gap: 7px; }
-  .q-btn {
-    width: 100%;
-    padding: 9px 12px;
-    border-radius: 8px;
-    border: 1px solid rgba(0, 229, 255, 0.35);
-    background: rgba(0, 229, 255, 0.07);
-    color: #fff;
-    font-size: 12px;
-    text-align: left;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .q-btn:hover { background: rgba(0, 229, 255, 0.2); border-color: var(--neon); }
-
-  /* Modal / Drawer for Settings & Sub-tabs */
-  .modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(1, 7, 15, 0.82);
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-    z-index: 50;
-  }
-  .modal-backdrop.open { display: flex; }
-  .modal-card {
-    width: 100%;
-    max-width: 480px;
-    background: #061830;
-    border: 1.5px solid var(--neon);
-    border-radius: 14px;
-    padding: 18px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    max-height: 88vh;
-    overflow-y: auto;
-  }
-  .field { display: flex; flex-direction: column; gap: 5px; }
-  .field label { font-size: 12px; color: var(--neon); }
-  .field input, .field textarea {
-    background: #020b18;
-    border: 1px solid rgba(0, 229, 255, 0.35);
-    border-radius: 8px;
-    padding: 8px 10px;
-    color: #fff;
-    font-size: 13px;
-  }
-  .reply-box {
-    background: rgba(0, 229, 255, 0.08);
-    border: 1px solid rgba(0, 229, 255, 0.25);
-    border-radius: 10px;
-    padding: 10px;
-    font-size: 13px;
-    line-height: 1.5;
-    color: #e6f7ff;
-    display: none;
-  }
+:root{--bg:#020713;--p:#04162b;--p2:#061f3c;--cyan:#14d8ff;--blue:#087cff;--text:#e2f7ff;--muted:#8ebbdc;--line:#087fbd;--green:#17e6a5;--gold:#e6bd62}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font:14px Arial,Helvetica,sans-serif}body{background:radial-gradient(ellipse at 50% 35%,#09264c 0,#020b1b 48%,#01040a 100%);overflow-x:hidden}
+#stars{position:fixed;inset:0;pointer-events:none;opacity:.22;background-image:radial-gradient(#1bbcff 1px,transparent 1px),radial-gradient(#12538a 1px,transparent 1px);background-size:77px 77px,131px 131px;animation:stars 40s linear infinite}@keyframes stars{to{background-position:250px 180px,-180px 220px}}
+button,input,textarea,select{font:inherit}button{cursor:pointer;color:inherit}.app{position:relative;max-width:1900px;min-height:100vh;margin:auto;padding:12px;display:grid;grid-template-columns:190px 215px minmax(300px,1fr) 340px;grid-template-rows:70px minmax(470px,1fr) 120px;gap:10px}
+.app:before{content:"";position:absolute;inset:7px;border:1px solid #0783c477;clip-path:polygon(0 0,28% 0,30% 2%,70% 2%,72% 0,100% 0,100% 100%,72% 100%,70% 98%,30% 98%,28% 100%,0 100%);pointer-events:none}
+.panel{position:relative;overflow:hidden;background:linear-gradient(145deg,#041b35ed,#020b1bea);border:1px solid var(--line);border-radius:11px;box-shadow:inset 0 0 22px #007bff16,0 0 13px #007bff20}
+.panel:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 35%,#13cfff0b 50%,transparent 65%);background-size:220% 100%;animation:sweep 9s linear infinite}@keyframes sweep{to{background-position:-220% 0}}
+.top{grid-column:1/5;display:flex;align-items:center;justify-content:space-between;padding:5px 18px;border-bottom:1px solid #087fc077}.brand{display:flex;align-items:center;gap:13px}.logo{width:52px;height:52px;display:grid;place-items:center;border:1px solid var(--cyan);clip-path:polygon(25% 0,75% 0,100% 25%,100% 75%,75% 100%,25% 100%,0 75%,0 25%);font-size:34px;font-weight:bold;color:var(--cyan);text-shadow:0 0 14px var(--cyan);box-shadow:0 0 20px #008cff}.brand h1{font-size:21px;margin:0;letter-spacing:1px}.brand small{display:block;color:var(--muted);margin-top:4px}.tagline{color:#50baff;letter-spacing:2px;font-size:11px}
+.sidebar{grid-column:1;grid-row:2;display:flex;flex-direction:column;padding:9px;gap:6px}.nav{border:1px solid transparent;background:transparent;color:#a9d7f4;text-align:left;padding:10px;border-radius:7px;display:flex;align-items:center;gap:11px;font-size:13px;position:relative;z-index:1}.nav span{font-size:19px;color:var(--cyan);width:23px;text-align:center}.nav.active,.nav:hover{border-color:#08a7ed;background:#03427699;box-shadow:0 0 13px #008bff55;color:white}.sidefoot{margin-top:auto;color:#6eaed5;font-size:10px;line-height:1.7;padding:8px}
+.metrics{grid-column:2;grid-row:2;padding:14px}.heading{margin:0 0 15px;color:#28dfff;font-size:15px;letter-spacing:.3px}.metric{margin:15px 0;position:relative;z-index:1}.metricline{display:flex;justify-content:space-between;font-size:12px;margin-bottom:7px;color:#c6eaff}.bar{height:7px;border:1px solid #075f9b;border-radius:10px;background:#04152b;overflow:hidden}.bar i{display:block;height:100%;width:var(--v);background:linear-gradient(90deg,#00aaff,#20f3ff);box-shadow:0 0 10px #00cfff;border-radius:10px}.mini{width:100%;height:45px;margin-top:15px}
+.center{grid-column:3;grid-row:2;position:relative;display:flex;align-items:center;justify-content:center;min-width:0;overflow:hidden}.hud{position:absolute;width:min(68vh,78%);aspect-ratio:1;border-radius:50%;border:2px solid #087fcb88;box-shadow:0 0 18px #008bff88,inset 0 0 25px #007bff44;animation:rotate 28s linear infinite}.hud:before,.hud:after{content:"";position:absolute;inset:5%;border-radius:50%;border:2px dashed #00bfff99;animation:rotate 19s linear infinite reverse}.hud:after{inset:14%;border:1px solid #17cfff66;box-shadow:0 0 22px #00aaff66}@keyframes rotate{to{transform:rotate(360deg)}}.hudinner{position:absolute;inset:21%;border-radius:50%;border:1px solid #19bfff88;box-shadow:0 0 35px #008cff55;animation:pulse 3s ease-in-out infinite alternate}@keyframes pulse{to{transform:scale(1.06);box-shadow:0 0 55px #00cfff99}}
+.aiavatar{z-index:2;width:min(40vh,50%);aspect-ratio:1;display:grid;place-items:center;font-size:clamp(95px,16vw,190px);color:#50dfff;text-shadow:0 0 18px #00cfff,0 0 55px #007bff;filter:drop-shadow(0 0 20px #008bff)}
+.plate{position:absolute;z-index:3;bottom:7%;text-align:center;min-width:70%;padding:12px 25px;background:linear-gradient(90deg,transparent,#031a36ed 18%,#031a36ed 82%,transparent);border-top:2px solid var(--cyan);border-bottom:2px solid var(--cyan);clip-path:polygon(8% 0,92% 0,100% 50%,92% 100%,8% 100%,0 50%)}.plate strong{font-size:clamp(24px,3vw,39px);font-style:italic;letter-spacing:3px;text-shadow:0 0 14px var(--cyan)}.plate div{color:#36dfff;margin-top:4px}.plate small{display:block;color:#a6dfff;margin-top:7px}
+.right{grid-column:4;grid-row:2;display:grid;grid-template-rows:125px 1fr 1fr;gap:10px;min-height:0}.clockpanel{display:grid;grid-template-columns:1fr 110px;align-items:center;padding:12px}.clock{font-size:clamp(25px,3vw,38px);font-weight:300;text-shadow:0 0 12px #168cff}.date{font-size:13px;color:#8fc9ed;margin-top:6px}.weather{border-left:1px solid var(--line);padding-left:10px;text-align:center}.weather .icon{font-size:30px}.weather b{font-size:19px;display:block}.weather small{color:var(--muted);font-size:10px}
+.activity,.quick{padding:12px;min-height:0}.activitylist{display:flex;flex-direction:column;gap:13px;position:relative;z-index:1}.activityitem{display:flex;align-items:center;gap:9px;font-size:12px;color:#d0eaff}.activityitem .ico{font-size:17px;width:20px;color:#24d8ff}.activityitem time{margin-left:auto;color:#6ea9d0;font-size:10px;white-space:nowrap}.qbtn{width:100%;display:flex;align-items:center;gap:10px;margin:6px 0;padding:8px 10px;color:#d6efff;background:#05264a;border:1px solid #0967a4;border-radius:8px;text-align:left;position:relative;z-index:1;font-size:12px}.qbtn:hover,.action:hover{background:#07528a;box-shadow:0 0 12px #00aaff66}.qbtn span{font-size:17px;color:#20d9ff;width:20px}
+.bottomleft{grid-column:1/3;grid-row:3;padding:12px;display:flex;align-items:center;gap:16px}.brain{font-size:48px;color:#24cfff;text-shadow:0 0 18px #00bfff}.coreinfo{font-size:12px;line-height:1.7;color:#9bc8e6}.coreinfo strong{font-size:14px;color:#e3f7ff}.green{color:var(--green)}
+.voicebar{grid-column:3;grid-row:3;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:9px;gap:5px}.microw{display:flex;align-items:center;width:100%;gap:8px}.mic{width:62px;height:62px;flex:none;border-radius:50%;border:2px solid var(--cyan);background:#052b54;color:#27dcff;font-size:26px;box-shadow:0 0 12px #00bfff,0 0 25px #007bff66;position:relative;z-index:2}.mic.listening{animation:micpulse 1.1s infinite}@keyframes micpulse{50%{box-shadow:0 0 8px #00dfff,0 0 35px #00dfff;transform:scale(1.06)}}.wave{height:48px;flex:1;display:flex;align-items:center;justify-content:center;gap:3px;overflow:hidden}.wave i{width:3px;height:var(--h);background:#13dfff;box-shadow:0 0 8px #00bfff;border-radius:4px;animation:wave .8s ease-in-out infinite alternate;animation-delay:var(--d)}@keyframes wave{to{transform:scaleY(.28);opacity:.55}}.status{font-size:11px;color:#19dfff;letter-spacing:1px;text-align:center}
+.ready{grid-column:4;grid-row:3;display:flex;align-items:center;justify-content:center;gap:12px;padding:10px;color:#45cfff;font-weight:bold;letter-spacing:1px;font-size:12px;text-align:center}.ring{width:39px;height:39px;border:2px solid #00cfff;border-radius:50%;box-shadow:0 0 15px #00bfff;animation:pulse 2s infinite}
+.modalback{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;z-index:50;padding:15px}.modalback.show{display:flex}.modal{width:min(680px,100%);max-height:90dvh;overflow:auto;padding:20px;background:#03152a;border:1px solid #00bfff;border-radius:13px;box-shadow:0 0 35px #007bff88}.modal h2{color:#27dfff;margin:0 0 12px}.modal p,.modal label{font-size:13px;color:#a8d2ef;line-height:1.55}.modal input,.modal textarea,.modal select{width:100%;padding:11px;margin:6px 0 12px;background:#010b19;border:1px solid #086ca7;border-radius:7px;color:#e4f8ff;outline:none}.modal textarea{min-height:80px;resize:vertical}.action{padding:10px 13px;border-radius:7px;border:1px solid #08a8ed;background:#034477;margin:4px 3px 4px 0}.secondary{background:#101e30;border-color:#38546a}.close{float:right}.note{font-size:11px!important;color:#ffcf78!important}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tile{padding:12px;background:#041d37;border:1px solid #075e91;border-radius:8px}.tile b{display:block;color:#36dfff;margin-bottom:5px}.chatlog{height:220px;overflow:auto;background:#010b18;border:1px solid #075d91;border-radius:8px;padding:10px;margin:10px 0;font-size:13px;line-height:1.5}.msg{margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}.msg b{color:#2ddfff}.memoryitem{padding:9px;margin:6px 0;background:#061d34;border:1px solid #104d72;border-radius:7px;display:flex;justify-content:space-between;gap:10px}.pill{display:inline-block;padding:3px 7px;border:1px solid #087fb8;border-radius:20px;color:#71dfff;font-size:10px}.perm{padding:10px;border-bottom:1px solid #123c59;display:flex;justify-content:space-between;gap:12px}.perm small{display:block;color:#91bad5;margin-top:4px}
+@media(max-width:1050px){.app{grid-template-columns:155px 185px minmax(250px,1fr);grid-template-rows:65px minmax(440px,1fr) 110px}.top{grid-column:1/4}.right{grid-column:3;grid-row:2;grid-template-rows:120px 1fr 1fr}.center{grid-column:2;grid-row:2}.metrics{grid-column:1;grid-row:2}.sidebar{display:none}.bottomleft{grid-column:1;grid-row:3}.voicebar{grid-column:2;grid-row:3}.ready{grid-column:3;grid-row:3}}
+@media(max-width:650px){.app{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:58px 245px auto auto auto;gap:8px;padding:7px}.top{grid-column:1/3;padding:4px 7px}.logo{width:42px;height:42px;font-size:27px}.brand h1{font-size:17px}.tagline{font-size:8px;letter-spacing:1px}.metrics{grid-column:1;grid-row:3;padding:10px}.center{grid-column:1/3;grid-row:2;min-height:240px}.hud{width:225px}.aiavatar{font-size:130px}.plate{bottom:0;padding:8px 20px}.plate strong{font-size:23px}.plate div{font-size:11px}.right{grid-column:2;grid-row:3;display:flex;flex-direction:column;gap:7px}.clockpanel{grid-template-columns:1fr 82px;padding:8px;min-height:115px}.clock{font-size:22px}.date{font-size:10px}.weather .icon{font-size:23px}.weather b{font-size:16px}.weather small{font-size:9px}.activity{display:none}.quick{padding:8px}.quick .heading{margin-bottom:6px}.qbtn{font-size:10px;padding:7px;margin:5px 0}.bottomleft{grid-column:1;grid-row:4;min-height:90px;padding:8px}.brain{font-size:36px}.coreinfo{font-size:10px}.voicebar{grid-column:2;grid-row:4;min-height:90px}.mic{width:52px;height:52px;font-size:22px}.wave{height:40px}.ready{grid-column:1/3;grid-row:5;min-height:55px}.grid2{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
-<div class="hud-shell">
-  <!-- Top Bar -->
-  <header class="topbar">
-    <div class="brand-wrap">
-      <div class="hex-logo" id="logoInitial">J</div>
-      <div>
-        <div class="brand-title" id="topName">JANI AI v1.0</div>
-        <div class="brand-sub" id="topRole">Advanced Personal Assistant</div>
-      </div>
-    </div>
-    <div class="tagline">Smarter • Faster • Stronger</div>
-  </header>
-
-  <!-- Main Grid -->
-  <main class="main-grid">
-    <!-- Left Column -->
-    <aside class="left-col">
-      <div class="card">
-        <div class="nav-list">
-          <button class="nav-btn active" data-tab="home">🏠 Home</button>
-          <button class="nav-btn" data-tab="voice">🎙️ Voice Assistant</button>
-          <button class="nav-btn" data-tab="control">⚙️ System Control</button>
-          <button class="nav-btn" data-tab="files">📁 File Manager</button>
-          <button class="nav-btn" data-tab="tools">🤖 AI Tools</button>
-          <button class="nav-btn" data-tab="settings">🎚️ Settings</button>
-          <button class="nav-btn" data-tab="about">ℹ️ About</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-title">System Status</div>
-        <div class="stat-row">
-          <div class="stat-head"><span>CPU Load</span><span id="cpuVal">18%</span></div>
-          <div class="bar-bg"><div class="bar-fill" id="cpuBar" style="width:18%"></div></div>
-        </div>
-        <div class="stat-row">
-          <div class="stat-head"><span>RAM Usage</span><span id="ramVal">42%</span></div>
-          <div class="bar-bg"><div class="bar-fill" id="ramBar" style="width:42%"></div></div>
-        </div>
-        <div class="stat-row">
-          <div class="stat-head"><span>Battery / Storage</span><span id="batVal">68%</span></div>
-          <div class="bar-bg"><div class="bar-fill" id="batBar" style="width:68%"></div></div>
-        </div>
-        <div class="stat-head" style="margin-top:6px;">
-          <span>🌐 Network</span>
-          <span id="netVal" style="color:var(--neon);">↑ 12.5 KB/s ↓ 8.7 KB/s</span>
-        </div>
-      </div>
-
-      <div class="card globe-box">
-        <div class="globe"></div>
-      </div>
-
-      <div class="card core-box">
-        <div class="card-title" style="margin-bottom:6px;">AI Core</div>
-        <div>Status: <span class="val">Online</span><span class="online-dot"></span></div>
-        <div>Model: <span class="val" id="modelLabel">GEMINI-FLASH</span></div>
-        <div>Mode: <span class="val" id="modeLabel">Intelligent</span></div>
-      </div>
-    </aside>
-
-    <!-- Center Column -->
-    <section class="center-col">
-      <div class="holo-stage">
-        <div class="ring ring-1"></div>
-        <div class="ring ring-2"></div>
-        <div class="ring ring-3"></div>
-        <div class="avatar-frame">
-          <img id="avatarImg" alt="Assistant Avatar" />
-          <div class="avatar-placeholder" id="avatarPlaceholder">
-            <div class="glyph">🛰️</div>
-            <p>Settings mein apni character photo laga sakte hain</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="name-plate">
-        <h1 id="centerName">JANI AI</h1>
-        <div class="role" id="centerRole">Your Personal AI Assistant</div>
-        <div class="motto" id="centerMotto">Always Here... Always Active...</div>
-      </div>
-
-      <div class="reply-box" id="aiReplyBox"></div>
-
-      <div class="voice-panel">
-        <div class="wave-row">
-          <div class="bars" id="leftWave"></div>
-          <button class="mic-btn" id="micBtn" title="Tap to Speak">🎙️</button>
-          <div class="bars" id="rightWave"></div>
-        </div>
-        <div class="status-line" id="statusText">● Listening...</div>
-        <div class="prompt-bar">
-          <input type="text" id="textPrompt" placeholder="Type command or question for Jani AI..." />
-          <button class="action-chip" id="sendBtn">Send</button>
-        </div>
-      </div>
-
-      <div class="command-banner" id="bannerText">READY FOR YOUR COMMAND...</div>
-    </section>
-
-    <!-- Right Column -->
-    <aside class="right-col">
-      <div class="card clock-weather">
-        <div>
-          <div class="digital-clock" id="liveClock">--:--:--</div>
-          <div class="digital-date" id="liveDate">Loading date...</div>
-        </div>
-        <div style="text-align:right;">
-          <div class="temp-val" id="tempVal">18°C</div>
-          <div class="weather-sub" id="weatherDesc">Partly Cloudy</div>
-          <div class="weather-sub" id="locLabel">Quetta, PK</div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-title">
-          <span>Recent Activity</span>
-          <button class="action-chip" style="padding:3px 8px;font-size:10px;" id="clearLogBtn">Clear</button>
-        </div>
-        <div class="activity-list" id="activityList"></div>
-      </div>
-
-      <div class="card">
-        <div class="card-title">Quick Actions</div>
-        <div class="quick-grid">
-          <button class="q-btn" id="qaVoice">🎙️ Start Voice Mode</button>
-          <button class="q-btn" id="qaSettings">⚙️ Open Settings & Name</button>
-          <button class="q-btn" id="qaSearch">🌐 Search Web</button>
-          <button class="q-btn" id="qaStandby">⏻ Standby / Reset</button>
-        </div>
-      </div>
-    </aside>
-  </main>
-</div>
-
-<!-- Modal for Settings & Sub-sections -->
-<div class="modal-backdrop" id="modalBackdrop">
-  <div class="modal-card">
-    <div style="display:flex;justify-content:space-between;align-items:center;">
-      <h3 id="modalTitle" style="color:var(--neon);">Settings</h3>
-      <button class="action-chip" id="closeModalBtn">✕</button>
-    </div>
-    <div id="modalBody"></div>
-  </div>
-</div>
-
+<div id="stars"></div>
+<main class="app">
+<header class="top"><div class="brand"><div class="logo">J</div><div><h1>JANI AI <small style="display:inline;color:#58c9ff">v1.0</small></h1><small>Advanced Personal Assistant</small></div></div><div class="tagline">Smarter • Faster • Stronger</div></header>
+<nav class="sidebar panel">
+<button class="nav active" data-page="home"><span>⌂</span>Home</button>
+<button class="nav" data-page="voice"><span>♩</span>Voice Assistant</button>
+<button class="nav" data-page="chat"><span>✉</span>AI Chat</button>
+<button class="nav" data-page="memory"><span>▤</span>Memory</button>
+<button class="nav" data-page="system"><span>⚙</span>System Control</button>
+<button class="nav" data-page="files"><span>▱</span>File Manager</button>
+<button class="nav" data-page="tools"><span>✥</span>AI Tools</button>
+<button class="nav" data-page="settings"><span>☷</span>Settings</button>
+<button class="nav" data-page="about"><span>ⓘ</span>About</button>
+<div class="sidefoot">JANI CORE • PERSONAL AI<br><span class="pill">SINGLE FILE EDITION</span></div>
+</nav>
+<section class="metrics panel"><h3 class="heading">System Status</h3>
+<div class="metric"><div class="metricline"><span>▣ CPU estimate</span><span id="cpuText">—</span></div><div class="bar"><i id="cpuBar" style="--v:18%"></i></div></div>
+<div class="metric"><div class="metricline"><span>◉ Memory estimate</span><span id="ramText">—</span></div><div class="bar"><i id="ramBar" style="--v:42%"></i></div></div>
+<div class="metric"><div class="metricline"><span>▰ Browser storage</span><span id="storageText">—</span></div><div class="bar"><i id="storageBar" style="--v:20%"></i></div></div>
+<div class="metric"><div class="metricline"><span>◎ Network</span><span id="networkText">Checking</span></div></div>
+<svg class="mini" viewBox="0 0 200 45" preserveAspectRatio="none"><polyline points="0,36 10,26 20,32 30,12 40,29 50,22 60,36 70,16 80,27 90,8 100,30 110,19 120,34 130,12 140,25 150,31 160,15 170,27 180,10 190,29 200,20" fill="none" stroke="#13cfff" stroke-width="1.5"/></svg>
+</section>
+<section class="center"><div class="hud"><div class="hudinner"></div></div><div class="aiavatar">◈</div><div class="plate"><strong>JANI AI</strong><div>Your Personal AI Assistant</div><small>Always Here... Always Active...</small></div></section>
+<section class="right">
+<div class="clockpanel panel"><div><div class="clock" id="clock">00:00:00</div><div class="date" id="date">Loading...</div></div><div class="weather"><div class="icon">☾☁</div><b>—°C</b><small>Weather needs location/API</small></div></div>
+<div class="activity panel"><h3 class="heading">Recent Activity</h3><div class="activitylist" id="activityList"><div class="activityitem"><span class="ico">✓</span><span>JANI interface initialized</span><time>now</time></div><div class="activityitem"><span class="ico">♩</span><span>Voice module ready</span><time>ready</time></div><div class="activityitem"><span class="ico">◎</span><span>Waiting for AI connection</span><time>—</time></div></div></div>
+<div class="quick panel"><h3 class="heading">Quick Actions</h3><button class="qbtn" data-do="voice"><span>♩</span>Start Voice Mode</button><button class="qbtn" data-do="chat"><span>✉</span>Chat with JANI</button><button class="qbtn" data-do="web"><span>◎</span>Search Web</button><button class="qbtn" data-do="alarm"><span>◷</span>Set Browser Alarm</button><button class="qbtn" data-do="permissions"><span>▣</span>Device Permissions</button></div>
+</section>
+<section class="bottomleft panel"><div class="brain">♧</div><div class="coreinfo"><strong>AI Core</strong><br>Status: <span class="green" id="coreStatus">● Ready</span><br>Model: <span id="modelName">Not connected</span><br>Memory: <span id="memoryStatus">Local profile</span></div></section>
+<section class="voicebar panel"><div class="microw"><div class="wave" id="wave1"></div><button class="mic" id="mic" title="Start voice recognition">🎙</button><div class="wave" id="wave2"></div></div><div class="status" id="voiceStatus">● READY — TAP MIC TO SPEAK</div></section>
+<section class="ready panel"><div class="ring"></div><span id="readyText">READY FOR YOUR COMMAND...</span></section>
+</main>
+<div class="modalback" id="back"><div class="modal"><button class="action secondary close" id="close">Close ✕</button><div id="content"></div></div></div>
 <script>
-const store = {
-  get(key, fallback) {
-    try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
-    catch { return fallback; }
-  },
-  set(key, val) {
-    localStorage.setItem(key, JSON.stringify(val));
-  }
-};
-
-let config = store.get("jani_config", {
-  name: "JANI AI",
-  role: "Your Personal AI Assistant",
-  motto: "Always Here... Always Active...",
-  apiKey: "",
-  avatarData: "",
-  location: "Quetta, PK"
-});
-
-let activities = store.get("jani_activities", [
-  { text: "System optimized", time: "Just now" },
-  { text: "Voice engine ready", time: "1m ago" },
-  { text: "Dashboard initialized", time: "2m ago" }
-]);
-
-function addActivity(text) {
-  const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-  activities.unshift({ text, time: now });
-  activities = activities.slice(0, 15);
-  store.set("jani_activities", activities);
-  renderActivities();
-}
-
-function renderActivities() {
-  const list = document.getElementById("activityList");
-  list.innerHTML = activities.map(a => `
-    <div class="act-item">
-      <span>${escapeHtml(a.text)}</span>
-      <span class="act-time">${escapeHtml(a.time)}</span>
-    </div>
-  `).join("");
-}
-
-function escapeHtml(str) {
-  return String(str).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
-}
-
-function applyConfig() {
-  const cleanName = (config.name || "JANI AI").trim();
-  document.title = `${cleanName} — Personal Assistant`;
-  document.getElementById("logoInitial").textContent = cleanName.charAt(0).toUpperCase() || "J";
-  document.getElementById("topName").textContent = `${cleanName} v1.0`;
-  document.getElementById("topRole").textContent = "Advanced Personal Assistant";
-  document.getElementById("centerName").textContent = cleanName;
-  document.getElementById("centerRole").textContent = config.role || "Your Personal AI Assistant";
-  document.getElementById("centerMotto").textContent = config.motto || "Always Here... Always Active...";
-  document.getElementById("locLabel").textContent = config.location || "Quetta, PK";
-
-  const img = document.getElementById("avatarImg");
-  const ph = document.getElementById("avatarPlaceholder");
-  if (config.avatarData) {
-    img.src = config.avatarData;
-    img.style.display = "block";
-    ph.style.display = "none";
-  } else {
-    img.style.display = "none";
-    ph.style.display = "block";
-  }
-}
-
-/* Live Clock & Date */
-function updateClock() {
-  const now = new Date();
-  document.getElementById("liveClock").textContent = now.toTimeString().split(" ")[0];
-  document.getElementById("liveDate").textContent = now.toLocaleDateString("en-GB", {
-    weekday: "short", day: "2-digit", month: "short", year: "numeric"
-  });
-}
-setInterval(updateClock, 1000);
-updateClock();
-
-/* Live System Telemetry & Battery */
-async function updateTelemetry() {
-  let batPct = 68;
-  if (navigator.getBattery) {
-    try {
-      const b = await navigator.getBattery();
-      batPct = Math.round(b.level * 100);
-    } catch {}
-  }
-  const cpu = Math.floor(14 + Math.random() * 24);
-  const ram = Math.floor(38 + Math.random() * 22);
-  const up = (4 + Math.random() * 25).toFixed(1);
-  const dn = (3 + Math.random() * 22).toFixed(1);
-
-  document.getElementById("cpuVal").textContent = `${cpu}%`;
-  document.getElementById("cpuBar").style.width = `${cpu}%`;
-  document.getElementById("ramVal").textContent = `${ram}%`;
-  document.getElementById("ramBar").style.width = `${ram}%`;
-  document.getElementById("batVal").textContent = `${batPct}%`;
-  document.getElementById("batBar").style.width = `${batPct}%`;
-  document.getElementById("netVal").textContent = `↑ ${up} KB/s ↓ ${dn} KB/s`;
-}
-setInterval(updateTelemetry, 2500);
-updateTelemetry();
-
-/* Waveform Animation */
-function buildWave(containerId, count) {
-  const el = document.getElementById(containerId);
-  el.innerHTML = Array.from({ length: count }, () => `<div class="wbar"></div>`).join("");
-}
-buildWave("leftWave", 14);
-buildWave("rightWave", 14);
-
-let activeWave = true;
-setInterval(() => {
-  const bars = document.querySelectorAll(".wbar");
-  bars.forEach(b => {
-    b.style.height = activeWave ? `${6 + Math.floor(Math.random() * 34)}px` : "6px";
-  });
-}, 140);
-
-/* Speech Recognition & TTS */
-const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-let recognition = null;
-let isListening = false;
-
-function speak(text) {
-  if ("speechSynthesis" in window) {
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.rate = 1.02;
-    window.speechSynthesis.speak(u);
-  }
-}
-
-function toggleVoice() {
-  if (!SpeechRec) {
-    document.getElementById("statusText").textContent = "Browser speech API unavailable; type below.";
-    return;
-  }
-  if (!recognition) {
-    recognition = new SpeechRec();
-    recognition.lang = "en-US";
-    recognition.interimResults = false;
-    recognition.onstart = () => {
-      isListening = true;
-      activeWave = true;
-      document.getElementById("micBtn").classList.add("listening");
-      document.getElementById("statusText").textContent = "● Listening to your voice...";
-      document.getElementById("bannerText").textContent = "LISTENING FOR COMMAND...";
-    };
-    recognition.onresult = (e) => {
-      const transcript = e.results[0][0].transcript;
-      document.getElementById("textPrompt").value = transcript;
-      handleCommand(transcript);
-    };
-    recognition.onend = () => {
-      isListening = false;
-      document.getElementById("micBtn").classList.remove("listening");
-      document.getElementById("statusText").textContent = "● Ready";
-      document.getElementById("bannerText").textContent = "READY FOR YOUR COMMAND...";
-    };
-  }
-  if (isListening) recognition.stop();
-  else recognition.start();
-}
-
-async function handleCommand(raw) {
-  const query = (raw || "").trim();
-  if (!query) return;
-  addActivity(`Command: ${query}`);
-  document.getElementById("bannerText").textContent = `PROCESSING: ${query.toUpperCase().slice(0, 34)}`;
-
-  const replyBox = document.getElementById("aiReplyBox");
-  replyBox.style.display = "block";
-  replyBox.textContent = `${config.name} is thinking...`;
-
-  if (!config.apiKey) {
-    const fallbackReply = `Main ${config.name} hoon. Gemini API key abhi Settings mein add nahi hui—Settings mein jaakar apni API key save karein taake main live AI jawab de sakoon.`;
-    replyBox.textContent = fallbackReply;
-    speak(fallbackReply);
-    return;
-  }
-
-  try {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(config.apiKey)}`;
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{
-          parts: [{
-            text: `You are ${config.name}, a smart personal assistant. Reply concisely and helpfully in the user's language (Roman Urdu, Urdu, or English). User says: ${query}`
-          }]
-        }]
-      })
-    });
-    const data = await res.json();
-    const answer = data?.candidates?.[0]?.content?.parts?.[0]?.text || "Jawab hasil nahi ho saka.";
-    replyBox.textContent = answer;
-    speak(answer.slice(0, 240));
-    addActivity("AI response delivered");
-  } catch (err) {
-    replyBox.textContent = "Connection error: API key ya internet check karein.";
-  }
-}
-
-/* Modal & Settings */
-const modalBackdrop = document.getElementById("modalBackdrop");
-function openModal(title, html) {
-  document.getElementById("modalTitle").textContent = title;
-  document.getElementById("modalBody").innerHTML = html;
-  modalBackdrop.classList.add("open");
-}
-function closeModal() { modalBackdrop.classList.remove("open"); }
-document.getElementById("closeModalBtn").onclick = closeModal;
-
-function openSettingsModal() {
-  openModal("Jani AI Settings", `
-    <div class="field">
-      <label>Assistant Name</label>
-      <input id="cfgName" value="${escapeHtml(config.name)}" />
-    </div>
-    <div class="field">
-      <label>Subtitle / Role</label>
-      <input id="cfgRole" value="${escapeHtml(config.role)}" />
-    </div>
-    <div class="field">
-      <label>Status Motto</label>
-      <input id="cfgMotto" value="${escapeHtml(config.motto)}" />
-    </div>
-    <div class="field">
-      <label>Location Label</label>
-      <input id="cfgLoc" value="${escapeHtml(config.location)}" />
-    </div>
-    <div class="field">
-      <label>Gemini API Key</label>
-      <input id="cfgKey" type="password" placeholder="AIza..." value="${escapeHtml(config.apiKey)}" />
-    </div>
-    <div class="field">
-      <label>Center Character Image (Gallery)</label>
-      <input id="cfgAvatar" type="file" accept="image/*" />
-    </div>
-    <div style="display:flex;gap:8px;margin-top:6px;">
-      <button class="action-chip" id="saveCfgBtn" style="flex:1;background:rgba(0,229,255,0.22);">Save Changes</button>
-      <button class="action-chip" id="resetAvatarBtn">Remove Photo</button>
-    </div>
-  `);
-
-  let tempAvatar = config.avatarData;
-  document.getElementById("cfgAvatar").onchange = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => { tempAvatar = reader.result; };
-    reader.readAsDataURL(file);
-  };
-  document.getElementById("resetAvatarBtn").onclick = () => {
-    tempAvatar = "";
-    alert("Photo removed; tap Save Changes.");
-  };
-  document.getElementById("saveCfgBtn").onclick = () => {
-    config.name = document.getElementById("cfgName").value || "JANI AI";
-    config.role = document.getElementById("cfgRole").value || "Your Personal AI Assistant";
-    config.motto = document.getElementById("cfgMotto").value || "Always Here... Always Active...";
-    config.location = document.getElementById("cfgLoc").value || "Quetta, PK";
-    config.apiKey = document.getElementById("cfgKey").value.trim();
-    config.avatarData = tempAvatar;
-    store.set("jani_config", config);
-    applyConfig();
-    addActivity(`Updated assistant name to ${config.name}`);
-    closeModal();
-  };
-}
-
-document.querySelectorAll(".nav-btn").forEach(btn => {
-  btn.onclick = () => {
-    document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
-    const tab = btn.dataset.tab;
-    if (tab === "home") return;
-    if (tab === "settings") return openSettingsModal();
-    if (tab === "voice") return toggleVoice();
-    openModal(btn.textContent.trim(), `
-      <p style="font-size:13px;color:var(--muted);line-height:1.6;">
-        ${escapeHtml(config.name)} module <strong>${escapeHtml(btn.textContent.trim())}</strong> active hai.
-        Aap niche se koi bhi prompt bhej sakte hain ya Settings mein naam/API key update kar sakte hain.
-      </p>
-    `);
-  };
-});
-
-document.getElementById("micBtn").onclick = toggleVoice;
-document.getElementById("qaVoice").onclick = toggleVoice;
-document.getElementById("qaSettings").onclick = openSettingsModal;
-document.getElementById("qaSearch").onclick = () => {
-  const q = document.getElementById("textPrompt").value.trim() || "latest AI news";
-  addActivity(`Web search: ${q}`);
-  window.open(`https://www.google.com/search?q=${encodeURIComponent(q)}`, "_blank");
-};
-document.getElementById("qaStandby").onclick = () => {
-  activeWave = !activeWave;
-  document.getElementById("statusText").textContent = activeWave ? "● Listening..." : "● Standby Mode";
-  addActivity(activeWave ? "Resumed active mode" : "Entered standby mode");
-};
-document.getElementById("sendBtn").onclick = () => handleCommand(document.getElementById("textPrompt").value);
-document.getElementById("textPrompt").addEventListener("keydown", e => {
-  if (e.key === "Enter") handleCommand(e.target.value);
-});
-document.getElementById("clearLogBtn").onclick = () => {
-  activities = [];
-  store.set("jani_activities", activities);
-  renderActivities();
-};
-
-applyConfig();
-renderActivities();
+'use strict';
+const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const back=$('#back'),content=$('#content');function modal(title,body){content.innerHTML=`<h2>${title}</h2>${body}`;back.classList.add('show')}function close(){back.classList.remove('show')}$('#close').onclick=close;back.addEventListener('click',e=>{if(e.target===back)close()});
+function activity(icon,msg){let d=document.createElement('div');d.className='activityitem';let a=document.createElement('span');a.className='ico';a.textContent=icon;let t=document.createElement('span');t.textContent=msg;let tm=document.createElement('time');tm.textContent='now';d.append(a,t,tm);$('#activityList').prepend(d);while($('#activityList').children.length>5)$('#activityList').lastElementChild.remove()}
+function tick(){let d=new Date();$('#clock').textContent=d.toLocaleTimeString('en-GB');$('#date').textContent=d.toLocaleDateString(undefined,{weekday:'short',day:'2-digit',month:'short',year:'numeric'})}tick();setInterval(tick,1000);
+$('#networkText').textContent=navigator.onLine?'Online':'Offline';addEventListener('online',()=>$('#networkText').textContent='Online');addEventListener('offline',()=>$('#networkText').textContent='Offline');
+const waves=Array.from({length:22},()=>`<i style="--h:${8+Math.random()*35}px;--d:${Math.random()}s"></i>`).join('');$('#wave1').innerHTML=waves;$('#wave2').innerHTML=waves;
+let currentProfile=localStorage.getItem('jani_profile')||'default';
+function key(suffix){return 'jani_'+currentProfile+'_'+suffix}
+function getMem(){try{return JSON.parse(localStorage.getItem(key('memories'))||'[]')}catch(e){return []}}
+function saveMem(a){localStorage.setItem(key('memories'),JSON.stringify(a));$('#memoryStatus').textContent=a.length+' saved items'}
+function addMemory(text){let a=getMem();a.unshift({text,at:new Date().toLocaleString()});saveMem(a);activity('▤','Memory saved')}
+saveMem(getMem());
+let apiKey=sessionStorage.getItem('jani_api_key')||localStorage.getItem('jani_api_key')||'';
+let model=localStorage.getItem('jani_model')||'gemini-2.5-flash';$('#modelName').textContent=apiKey?'Gemini • '+model:'Not connected';
+function settings(){modal('JANI Settings',`
+<label>Gemini API key</label><input id="apiKey" type="password" autocomplete="off" placeholder="Paste your Gemini API key">
+<label>Gemini model</label><input id="model" value="${esc(model)}">
+<button class="action" id="saveAI">Save AI settings</button><button class="action secondary" id="forgetAI">Clear key</button>
+<p class="note">Security: this standalone HTML stores the key in this browser. Anyone with access to the browser profile or source can potentially extract it. Never commit a real key to a public GitHub repository. Production version must route requests through a protected backend.</p><hr style="border-color:#164565">
+<label>Memory profile (demo account separation)</label><input id="profile" value="${esc(currentProfile)}" placeholder="profile name / account label">
+<button class="action" id="switchProfile">Switch local profile</button><p class="note">This is a local browser profile label, NOT verified Gmail sign-in. True Gmail-based private memory needs Google OAuth/Firebase plus a server database keyed by verified Google UID.</p>
+<hr style="border-color:#164565"><label>Voice language</label><select id="lang"><option value="en-US">English</option><option value="hi-IN">Hindi</option><option value="ur-PK">Urdu (Pakistan)</option></select><label>Speech output</label><select id="speak"><option value="on">Enabled</option><option value="off">Disabled</option></select>
+<button class="action" id="saveVoice">Save voice preferences</button>
+`);$('#apiKey').value=apiKey;$('#saveAI').onclick=()=>{apiKey=$('#apiKey').value.trim();model=$('#model').value.trim()||'gemini-2.5-flash';sessionStorage.setItem('jani_api_key',apiKey);localStorage.setItem('jani_model',model);$('#modelName').textContent=apiKey?'Gemini • '+model:'Not connected';activity('⚙','AI settings updated');close()};$('#forgetAI').onclick=()=>{apiKey='';sessionStorage.removeItem('jani_api_key');localStorage.removeItem('jani_api_key');$('#apiKey').value='';$('#modelName').textContent='Not connected'};$('#switchProfile').onclick=()=>{let p=$('#profile').value.trim();if(!p)return;currentProfile=p;localStorage.setItem('jani_profile',p);saveMem(getMem());activity('▤','Local profile switched');close()};$('#saveVoice').onclick=()=>{localStorage.setItem('jani_lang',$('#lang').value);localStorage.setItem('jani_speak',$('#speak').value);close()};$('#lang').value=localStorage.getItem('jani_lang')||'en-US';$('#speak').value=localStorage.getItem('jani_speak')||'on'}
+function renderMemory(){let a=getMem();modal('Permanent Memory — This Browser',`<p>Saved items stay in this browser profile after refresh/reopen, subject to browser storage being retained. This is not cloud sync.</p><input id="memInput" placeholder="What should JANI remember?"><button class="action" id="addMem">Save memory</button><button class="action secondary" id="exportMem">Export JSON</button><button class="action secondary" id="clearMem">Delete all in this profile</button><div id="memList">${a.length?a.map((m,i)=>`<div class="memoryitem"><span>${esc(m.text)}<br><small>${esc(m.at||'')}</small></span><button class="action secondary" data-del="${i}">Delete</button></div>`).join(''):'<p>No saved memories yet.</p>'}</div>`);$('#addMem').onclick=()=>{let v=$('#memInput').value.trim();if(!v)return;addMemory(v);renderMemory()};$('#exportMem').onclick=()=>{let blob=new Blob([JSON.stringify(a,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),x=document.createElement('a');x.href=url;x.download='jani-memory-'+currentProfile+'.json';x.click();URL.revokeObjectURL(url)};$('#clearMem').onclick=()=>{if(confirm('Delete all memories in this local profile?')){saveMem([]);renderMemory()}};content.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{let x=getMem();x.splice(Number(b.dataset.del),1);saveMem(x);renderMemory()})}
+let chatHistory=[];
+function openChat(initial=''){modal('JANI AI — Conversation',`<p>AI chat uses the Gemini API key configured in Settings. This direct-browser connection is a prototype, not a secure production architecture.</p><div class="chatlog" id="chatlog"><div class="msg"><b>JANI:</b> Assalamualaikum! Main JANI hoon. Aap apna sawal likhein ya voice use karein.</div></div><textarea id="chatInput" placeholder="Type your message...">${esc(initial)}</textarea><button class="action" id="send">Send message</button><button class="action secondary" id="remember">Remember this message</button><p class="note">Conversation context is held in this page session. Explicit memories are saved separately in this browser profile.</p>`);$('#send').onclick=sendChat;$('#chatInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat()}});$('#remember').onclick=()=>{let v=$('#chatInput').value.trim();if(v){addMemory(v);alert('Saved in this browser profile.')}}}
+async function sendChat(){let input=$('#chatInput'),text=input.value.trim();if(!text)return;let log=$('#chatlog');appendMsg('You',text);input.value='';if(!apiKey){appendMsg('JANI','Gemini API key set nahi hai. Settings mein apni key add karein.');return}appendMsg('JANI','Processing...');let pending=log.lastElementChild;try{let contents=chatHistory.concat([{role:'user',parts:[{text}]}]);let r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents, generationConfig:{temperature:.7}})});let data=await r.json();if(!r.ok)throw new Error(data.error?.message||'Gemini request failed');let answer=data.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('')||'No text response received.';pending.textContent='JANI: '+answer;chatHistory.push({role:'user',parts:[{text}]},{role:'model',parts:[{text:answer}]});if(chatHistory.length>16)chatHistory=chatHistory.slice(-16);if(localStorage.getItem('jani_speak')!=='off')speak(answer);activity('✦','Gemini response received')}catch(e){pending.textContent='JANI error: '+e.message;activity('!','AI request failed')}log.scrollTop=log.scrollHeight}
+function appendMsg(who,text){let d=document.createElement('div');d.className='msg';let b=document.createElement('b');b.textContent=who+': ';d.append(b,document.createTextNode(text));$('#chatlog').append(d);$('#chatlog').scrollTop=$('#chatlog').scrollHeight}
+function speak(text){if(!('speechSynthesis'in window))return;let u=new SpeechSynthesisUtterance(text);u.lang=localStorage.getItem('jani_lang')||'en-US';speechSynthesis.cancel();speechSynthesis.speak(u)}
+let recognition=null,listening=false;
+function voiceToggle(){let SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){modal('Voice unavailable',`<p>This browser does not expose Speech Recognition. Try a supported Chrome browser and allow microphone access. HTML voice mode cannot stay reliably active after the browser is closed or the phone is locked.</p>`);return}if(listening){try{recognition.stop()}catch(e){}return}recognition=new SR();recognition.lang=localStorage.getItem('jani_lang')||'en-US';recognition.continuous=false;recognition.interimResults=false;recognition.onstart=()=>{listening=true;$('#mic').classList.add('listening');$('#voiceStatus').textContent='● LISTENING...';activity('♩','Voice listening started')};recognition.onend=()=>{listening=false;$('#mic').classList.remove('listening');$('#voiceStatus').textContent='● READY — TAP MIC TO SPEAK'};recognition.onerror=e=>{$('#voiceStatus').textContent='● MIC ERROR: '+e.error;listening=false};recognition.onresult=e=>{let t=e.results[0][0].transcript;activity('🎙','Heard: '+t);openChat(t)};try{recognition.start()}catch(e){$('#voiceStatus').textContent='● '+e.message}}
+$('#mic').onclick=voiceToggle;
+function permissions(){modal('Android Permissions & Capabilities',`<p>These are the real capability boundaries of a webpage. Buttons below can request only browser permissions the browser exposes.</p>
+<div class="perm"><div><b>Microphone</b><small>Browser speech input, when supported</small></div><button class="action" id="micPerm">Request</button></div>
+<div class="perm"><div><b>Notifications</b><small>Browser notifications; not guaranteed when browser is closed</small></div><button class="action" id="notifPerm">Request</button></div>
+<div class="perm"><div><b>Camera</b><small>Only when explicitly requested by this page</small></div><button class="action" id="camPerm">Request</button></div>
+<div class="perm"><div><b>Location</b><small>Browser location, if user grants access</small></div><button class="action" id="locPerm">Request</button></div>
+<div class="perm"><div><b>Accessibility / SMS / mobile data / app launch / lock-screen service</b><small>Not available to ordinary HTML pages. Requires a native Android app, declared permissions, user-granted special access and platform-compliant services.</small></div><span class="pill">NATIVE APP</span></div>
+<p class="note">No webpage can silently grant itself Android permissions or bypass system consent screens.</p>`);$('#micPerm').onclick=async()=>{try{let s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop());alert('Microphone permission granted to this site.')}catch(e){alert(e.message)}};$('#notifPerm').onclick=async()=>{if(!('Notification'in window)){alert('Notifications not supported');return}let p=await Notification.requestPermission();alert('Notification permission: '+p)};$('#camPerm').onclick=async()=>{try{let s=await navigator.mediaDevices.getUserMedia({video:true});s.getTracks().forEach(t=>t.stop());alert('Camera permission granted to this site.')}catch(e){alert(e.message)}};$('#locPerm').onclick=()=>{if(!navigator.geolocation){alert('Location unavailable');return}navigator.geolocation.getCurrentPosition(p=>alert('Location permission granted. Coordinates are not saved.'),e=>alert(e.message))}}
+function system(){modal('System Control',`<div class="grid2"><div class="tile"><b>Open website / app link</b><p>Web links can open in a browser or supported app.</p><input id="appurl" placeholder="https://example.com"><button class="action" id="openurl">Open link</button></div><div class="tile"><b>Set browser alarm</b><p>Works while this page remains active; not a guaranteed Android alarm.</p><input id="alarmTime" type="time"><button class="action" id="setalarm">Set alarm</button></div></div><p class="note">Mobile data toggles, airplane mode, device power, arbitrary app launching, sending SMS and full device controls require a native Android implementation.</p>`);$('#openurl').onclick=()=>{let u=$('#appurl').value.trim();if(/^https?:\\/\\//i.test(u))window.open(u,'_blank','noopener');else alert('Enter a valid http/https URL')};$('#setalarm').onclick=()=>{let t=$('#alarmTime').value;if(!t)return;let [h,m]=t.split(':').map(Number),now=new Date(),d=new Date();d.setHours(h,m,0,0);if(d<=now)d.setDate(d.getDate()+1);let ms=d-now;setTimeout(()=>{try{if('Notification'in window&&Notification.permission==='granted')new Notification('JANI AI Alarm',{body:'Your browser alarm is due.'});else alert('JANI AI alarm')}catch(e){alert('JANI AI alarm')}},ms);alert('Browser alarm set for '+t+'. Keep this page open.')}}
+function fileManager(){modal('File Manager',`<p>Choose files explicitly. A webpage cannot silently browse the entire phone storage.</p><input type="file" id="files" multiple><div id="filelist"></div>`);$('#files').onchange=()=>{$('#filelist').innerHTML=Array.from($('#files').files).map(f=>`<div class="memoryitem">${esc(f.name)} <small>${(f.size/1024).toFixed(1)} KB</small></div>`).join('')}}
+function tools(){modal('AI Tools',`<div class="grid2"><div class="tile"><b>Image generation</b><p>Requires a connected image-generation service. This HTML file does not create images by itself.</p></div><div class="tile"><b>Project builder</b><p>Gemini chat can help draft code and project plans; executing/building them needs a backend or local environment.</p></div><div class="tile"><b>Web search</b><p>Open a browser search query.</p><button class="action" id="searchNow">Search</button></div><div class="tile"><b>Memory</b><p>Store and retrieve explicit notes in this browser profile.</p><button class="action" id="memNow">Open memory</button></div></div>`);$('#searchNow').onclick=webSearch;$('#memNow').onclick=renderMemory}
+function webSearch(){modal('Search Web',`<p>Search will open in a new browser tab.</p><input id="searchq" placeholder="What should I search?"><button class="action" id="goSearch">Search</button>`);$('#goSearch').onclick=()=>{let q=$('#searchq').value.trim();if(q)window.open('https://www.google.com/search?q='+encodeURIComponent(q),'_blank','noopener')}}
+function about(){modal('About JANI AI',`<p><b>JANI AI — Personal Intelligent Assistant</b></p><p>Single-file holographic web dashboard prototype with browser voice input/output, Gemini chat connection, local profile memory, clock, web search and browser permission requests.</p><p>Not a native Android application. Native device controls and durable background operation require a separately built Android app.</p>`)}
+const pages={home:()=>{close()},voice:voiceToggle,chat:()=>openChat(),memory:renderMemory,system,files:fileManager,tools,settings,about};
+document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>{document.querySelectorAll('.nav').forEach(x=>x.classList.remove('active'));b.classList.add('active');pages[b.dataset.page]?.()});
+document.querySelectorAll('[data-do]').forEach(b=>b.onclick=()=>({voice:voiceToggle,chat:()=>openChat(),web:webSearch,alarm:system,permissions}[b.dataset.do]||(()=>{}))());
 </script>
-</body>
-</html>
+</body></html>
