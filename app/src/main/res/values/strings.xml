@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">JANI AI</string>
+    <string name="app_version">v1.0</string>
+    <string name="app_subtitle">Advanced Personal Assistant</string>
+    <string name="tagline_neural">NEURAL CORE ONLINE</string>
+    <string name="device_admin_label">JANI AI Screen Lock</string>
+    <string name="device_admin_description">Allows JANI AI to lock your device screen when you tap Lock Screen or issue a voice lock command.</string>
+    <string name="cd_avatar">JANI AI holographic core avatar</string>
+    <string name="cd_mic_button">Activate voice command</string>
+    <string name="cd_close_dialog">Close panel</string>
+    <string name="cd_send_command">Send command to JANI AI</string>
+</resources>

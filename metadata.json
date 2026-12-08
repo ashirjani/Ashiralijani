@@ -1,0 +1,6 @@
+{
+  "name": "JANI AI",
+  "description": "Futuristic HUD personal AI assistant with voice commands, Android device control, and universal API key vault.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
